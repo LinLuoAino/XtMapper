@@ -102,6 +102,10 @@ class KeymapConfig : Parcelable {
     @JvmField
     var blockKeyboardInput = false
 
+    /** 触摸注入后端：InputManager（默认）或 paradise 内核驱动（仅 root 输入模式） */
+    @JvmField
+    var touchBackend = TOUCH_BACKEND_INPUT_MANAGER
+
     @JvmField
     var inputMode = MODE_ROOT
 
@@ -166,6 +170,7 @@ class KeymapConfig : Parcelable {
         blockKeyboardInput = parcel.dataAvail() > 0 && parcel.readByte().toInt() != 0
         blockKeyboardShortcutKey = if (parcel.dataAvail() > 0) parcel.readString() ?: "KEY_B" else "KEY_B"
         blockKeyboardShortcutKeyModifier = if (parcel.dataAvail() > 0) parcel.readString() else KEY_CTRL
+        touchBackend = if (parcel.dataAvail() > 0) parcel.readInt() else TOUCH_BACKEND_INPUT_MANAGER
     }
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
@@ -209,6 +214,7 @@ class KeymapConfig : Parcelable {
         dest.writeByte((if (blockKeyboardInput) 1 else 0).toByte())
         dest.writeString(blockKeyboardShortcutKey)
         dest.writeString(blockKeyboardShortcutKeyModifier)
+        dest.writeInt(touchBackend)
     }
 
     override fun describeContents(): Int {
@@ -258,6 +264,7 @@ class KeymapConfig : Parcelable {
         touchJitterSpread = sharedPref.getFloat("touch_jitter_spread", 15f)
         shiftTransitionMs = sharedPref.getInt("shift_transition_ms", 100)
         blockKeyboardInput = sharedPref.getBoolean("block_keyboard_input", false)
+        touchBackend = sharedPref.getInt("touch_backend", TOUCH_BACKEND_INPUT_MANAGER)
         inputMode = resolveInputMode(
             sharedPref.getInt("input_mode", -1),
             sharedPref.getBoolean("use_shizuku", false),
@@ -285,6 +292,7 @@ class KeymapConfig : Parcelable {
             .putInt("swipe_delay_ms", swipeDelayMs)
             .putInt("shift_transition_ms", shiftTransitionMs)
             .putBoolean("block_keyboard_input", blockKeyboardInput)
+            .putInt("touch_backend", touchBackend)
             .putInt("pointer_mode", POINTER_OVERLAY)
             .putFloat("floating_keys_size", floatingKeysSize)
             .putBoolean("touch_jitter", touchJitter)
@@ -305,6 +313,8 @@ class KeymapConfig : Parcelable {
         const val MODE_ROOT = 0
         const val MODE_SHIZUKU = 1
         const val MODE_WAYDROID = 2
+        const val TOUCH_BACKEND_INPUT_MANAGER = 0
+        const val TOUCH_BACKEND_PARADISE = 1
 
         internal fun resolveInputMode(storedMode: Int, legacyShizuku: Boolean, isWaydroid: Boolean): Int = when {
             storedMode == MODE_ROOT || storedMode == MODE_WAYDROID -> storedMode

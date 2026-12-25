@@ -114,3 +114,15 @@ LOCAL_CPPFLAGS  := -std=c++17
 LOCAL_LDLIBS    := -llog
 include $(BUILD_SHARED_LIBRARY)
 endif
+
+# ── Paradise 触摸驱动后端 ───────────────────────────────────────
+# paradise 驱动与 paradise_api 只支持 aarch64，仅 arm64-v8a 构建该模块；
+# 其它 ABI 上 Kotlin 侧加载失败会自动回退到 InputManager 注入。
+ifeq ($(TARGET_ARCH_ABI),arm64-v8a)
+include $(CLEAR_VARS)
+LOCAL_MODULE    := paradise_touch
+LOCAL_SRC_FILES := $(JNI_SRC_PATH)/paradise_api.cpp $(JNI_SRC_PATH)/paradise_touch_jni.cpp
+LOCAL_CPPFLAGS  := -fexceptions -frtti
+LOCAL_LDLIBS    := -llog
+include $(BUILD_SHARED_LIBRARY)
+endif

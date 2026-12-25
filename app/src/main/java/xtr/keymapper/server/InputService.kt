@@ -25,12 +25,13 @@ class InputService @Throws(RemoteException::class) constructor(
     profile: KeymapProfile,
     keymapConfig: KeymapConfig,
     private val mCallback: IRemoteServiceCallback,
-    screenWidth: Int,
-    screenHeight: Int,
+    private val screenWidth: Int,
+    private val screenHeight: Int,
     private val cursorView: View?,
     private val isWaylandClient: Boolean,
     displayId: Int,
-    private val touchpadSessions: TouchpadSessionRegistry<InputService>
+    private val touchpadSessions: TouchpadSessionRegistry<InputService>,
+    private val displayRotation: Int = 0,
 ) : IInputInterface {
 
     override var keymapConfig: KeymapConfig = keymapConfig
@@ -58,7 +59,7 @@ class InputService @Throws(RemoteException::class) constructor(
 
     init {
         profile.scale(screenWidth.toFloat(), screenHeight.toFloat())
-        input = Input(displayId)
+        input = Input(displayId, createParadiseBackend())
 
         if (CursorOverlayPolicy.usesOverlayCursor(usesHostCursor)) {
             if (cursorView == null) {
@@ -87,6 +88,24 @@ class InputService @Throws(RemoteException::class) constructor(
                 XtLogger.error(RemoteService.TAG, "Failed to start keyboard grab", e)
             }
         }
+    }
+
+    /** 构造 paradise 触摸后端：仅 root 输入模式且原生驱动连接成功时启用，否则返回 null（回退 InputManager） */
+    private fun createParadiseBackend(): ParadiseTouch? {
+        val config = keymapConfig
+        if (config.touchBackend != KeymapConfig.TOUCH_BACKEND_PARADISE) return null
+        if (!config.isRootMode || isWaylandClient) {
+            XtLogger.info(RemoteService.TAG, "Paradise touch backend needs root input mode; using InputManager")
+            return null
+        }
+        val backend = ParadiseTouch(screenWidth, screenHeight, displayRotation)
+        if (!backend.connected) {
+            XtLogger.warn(RemoteService.TAG, "Paradise touch backend unavailable (driver or root missing); using InputManager")
+            backend.close()
+            return null
+        }
+        XtLogger.info(RemoteService.TAG, "Paradise touch backend enabled (${screenWidth}x${screenHeight} rot=$displayRotation)")
+        return backend
     }
 
     override fun injectEvent(x: Float, y: Float, action: Int, pointerId: Int): Boolean {
@@ -221,6 +240,7 @@ class InputService @Throws(RemoteException::class) constructor(
             this.keymapProfile = profile
             this.keymapConfig = config
             this.stop()
+            input.updateParadiseBackend(createParadiseBackend())
             touchJitter.updateConfig(this.keymapConfig.touchJitter, this.keymapConfig.touchJitterSpread)
             touchJitter.clear()
             keyEventHandler.init()
@@ -249,6 +269,7 @@ class InputService @Throws(RemoteException::class) constructor(
             isKeyboardGrabbed = false
             isKeyboardBlocked = false
         }
+        input.cancelParadiseTouches()
         keyEventHandler.stop()
         mouseEventHandler.stop()
     }

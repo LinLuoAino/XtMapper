@@ -30,8 +30,13 @@ class Input internal constructor(
         source: Int,
         actionButton: Int?,
     ) -> Unit)? = null,
+    paradiseBackend: ParadiseTouch? = null,
 ) {
-    constructor(displayId: Int) : this(displayId, SystemClock::uptimeMillis, null)
+    constructor(displayId: Int, paradise: ParadiseTouch? = null) : this(displayId, SystemClock::uptimeMillis, null, paradise)
+
+    /** 非空时触摸/鼠标点击走 paradise 驱动注入，不再构造 MotionEvent（root 模式下可选） */
+    @Volatile
+    private var paradise: ParadiseTouch? = paradiseBackend
 
     private val touchLock = Any()
     private val scrollLock = Any()
@@ -76,7 +81,26 @@ class Input internal constructor(
         !pointersState.hasActivePointers()
     }
 
+    /** 切换 paradise 触摸后端（null = 回到 InputManager 注入）；旧后端的触点会先抬起并释放连接 */
+    internal fun updateParadiseBackend(next: ParadiseTouch?) {
+        synchronized(touchLock) {
+            val old = paradise
+            if (old === next) return
+            old?.let {
+                it.cancelAll()
+                it.close()
+            }
+            paradise = next
+        }
+    }
+
+    /** 停止服务时抬起 paradise 后端的触点（连接保留，下次 startServer 复用/重建） */
+    internal fun cancelParadiseTouches() {
+        paradise?.cancelAll()
+    }
+
     fun injectHoverIfIdle(pointerId: Int, x: Float, y: Float) {
+        if (paradise != null) return  // paradise 后端没有 hover 事件
         synchronized(touchLock) {
             if (pointersState.hasActivePointers()) return
             injectTouchLocked(MotionEvent.ACTION_HOVER_MOVE, pointerId, 1.0f, x, y)
@@ -88,6 +112,14 @@ class Input internal constructor(
     }
 
     internal fun cancelTouches() {
+        val p = paradise
+        if (p != null) {
+            synchronized(touchLock) {
+                p.cancelAll()
+                pressedMouseButtons = 0
+            }
+            return
+        }
         synchronized(touchLock) {
             val count = pointersState.update(pointerProperties, pointerCoords)
             if (count == 0) {
@@ -118,6 +150,15 @@ class Input internal constructor(
     }
 
     fun injectTouch(actionIn: Int, pointerId: Int, pressure: Float, x: Float, y: Float): Boolean {
+        val p = paradise
+        if (p != null) {
+            return when (actionIn) {
+                MotionEvent.ACTION_DOWN -> p.down(pointerId, x, y)
+                MotionEvent.ACTION_MOVE -> p.move(pointerId, x, y)
+                MotionEvent.ACTION_UP -> p.up(pointerId)
+                else -> false
+            }
+        }
         synchronized(touchLock) {
             return injectTouchLocked(actionIn, pointerId, pressure, x, y)
         }
@@ -197,6 +238,12 @@ class Input internal constructor(
     }
 
     internal fun injectMouseClick(pointerId: Long, x: Float, y: Float, pressed: Boolean, actionButton: Int) {
+        val p = paradise
+        if (p != null) {
+            // paradise 只能注入触摸触点：鼠标按键按下/抬起映射为对应 pointer 的触点
+            if (pressed) p.down(pointerId.toInt(), x, y) else p.up(pointerId.toInt())
+            return
+        }
         synchronized(touchLock) {
             val now = uptimeClock()
             val existingIndex = pointersState.findPointerIndex(pointerId)
@@ -358,6 +405,7 @@ class Input internal constructor(
 
     @Synchronized
     fun onScrollEvent(x: Float, y: Float, value: Float) {
+        if (paradise != null) return  // paradise 后端没有滚轮事件
         val worker = mScrollThread ?: SmoothScrollThread().also { mScrollThread = it }
         worker.onScrollEvent(x, y, value)
     }

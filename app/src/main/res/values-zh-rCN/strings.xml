@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="logs">Logs</string>
-    <string name="logs_access_needed">All-files access is needed to save public log files in the fixed folder below. Currently this app logs to Logcat only. You can keep using the app without granting access.</string>
-    <string name="logs_grant_access">Grant access</string>
-    <string name="logs_active">Public file logging is active in the fixed folder below.</string>
-    <string name="logs_unavailable">Public file logging is unavailable. This app logs to Logcat only. Check that shared storage is writable.</string>
-    <string name="logs_unsupported">Public app logs require Android 11 or later and All-files access. On this Android version, this app logs to Logcat only.</string>
-    <string name="logs_settings_unavailable">Unable to open All-files access settings. Open Android Settings and search for All-files access.</string>
+    <string name="logs">日志</string>
+    <string name="logs_access_needed">需要在下方固定目录保存公开日志文件，因此需要“所有文件访问”权限。当前应用仅写入 Logcat。不授权也可继续使用应用。</string>
+    <string name="logs_grant_access">授权访问</string>
+    <string name="logs_active">公开文件日志已启用，固定目录见下方。</string>
+    <string name="logs_unavailable">无法使用公开文件日志，当前应用仅写入 Logcat。请检查共享存储是否可写。</string>
+    <string name="logs_unsupported">公开应用日志需要 Android 11 及以上且授予“所有文件访问”权限。当前 Android 版本下应用仅写入 Logcat。</string>
+    <string name="logs_settings_unavailable">无法打开“所有文件访问”设置。请在 Android 设置中搜索“所有文件访问”。</string>
     <string name="start">开始</string>
     <string name="configure">设置</string>
     <string name="help">帮助</string>
@@ -135,14 +135,15 @@
     <string name="block_keyboard">屏蔽键盘</string>
     <string name="keyboard_blocked">键盘输入已屏蔽</string>
     <string name="keyboard_unblocked">键盘输入已解除屏蔽</string>
-    <string name="enable_profile">Enable profile</string>
-    <string name="disable_profile">Disable profile</string>
-    <string name="profile_disabled_label">Disabled</string>
-    <string name="profile_disabled_title">Profile disabled</string>
-    <string name="profile_disabled_activation">Profile “%1$s” is disabled. Enable it from the profile menu to start keymapping.</string>
+    <string name="enable_profile">启用配置</string>
+    <string name="disable_profile">禁用配置</string>
+    <string name="profile_disabled_label">已禁用</string>
+    <string name="profile_disabled_title">配置已禁用</string>
+    <string name="profile_disabled_activation">配置“%1$s”已禁用。请在配置菜单中启用后再开始键鼠映射。</string>
     <string name="service_active">服务已启动</string>
     <string name="service_inactive">服务已停止</string>
     <string name="keymapper_service_running">XtMapper 服务正在运行</string>
     <string name="notification_launch_editor">点按打开编辑器（%1$s）</string>
     <string name="stop_service">停止服务</string>
+    <string name="use_paradise_touch">使用 Paradise 触摸驱动（Root）</string>
 </resources>

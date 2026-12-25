@@ -161,4 +161,5 @@
     <string name="keymapper_service_running">Keymapper service running</string>
     <string name="notification_launch_editor">Touch to launch editor (%1$s)</string>
     <string name="stop_service">Stop service</string>
+    <string name="use_paradise_touch">Use Paradise touch driver (root)</string>
 </resources>

@@ -14,6 +14,7 @@ import android.os.Process
 import android.os.RemoteException
 import android.view.Display
 import android.view.LayoutInflater
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import xtr.keymapper.ActivityObserver
@@ -682,10 +683,14 @@ class RemoteService @JvmOverloads constructor(
         }
 
         Log.i(TAG, "startServer: constructing InputService")
+        // paradise 后端需要按当前旋转把显示坐标逆变换到设备坐标系
+        val displayRotation = runCatching {
+            context.getSystemService(DisplayManager::class.java)?.getDisplay(displayId)?.rotation
+        }.getOrNull() ?: Surface.ROTATION_0
         val newService = try {
             InputService(
                 profile, keymapConfig, cb, screenWidth, screenHeight,
-                cursorView, isWaylandClient, displayId, touchpadSessions
+                cursorView, isWaylandClient, displayId, touchpadSessions, displayRotation
             )
         } catch (e: RemoteException) {
             throw RuntimeException(e)

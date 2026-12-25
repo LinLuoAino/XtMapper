@@ -140,6 +140,8 @@ class SettingsOverlay(
 
         settingsBinding.autoProfileSwitch.isChecked = keymapConfig.disableAutoProfiling
         settingsBinding.useShizuku.isChecked = keymapConfig.isShizukuMode
+        settingsBinding.useParadiseTouch.isChecked =
+            keymapConfig.touchBackend == KeymapConfig.TOUCH_BACKEND_PARADISE
         val initialMode = keymapConfig.inputMode
         val showShizuku = !Environment.isWaydroid && !keymapConfig.isWaydroidMode
         settingsBinding.useShizuku.visibility = if (showShizuku) View.VISIBLE else View.GONE
@@ -149,8 +151,17 @@ class SettingsOverlay(
         settingsBinding.blockKeyboardInput.visibility = if (isRoot) View.VISIBLE else View.GONE
         settingsBinding.blockKeyboardInput.isChecked = isRoot && keymapConfig.blockKeyboardInput
 
+        // Paradise 触摸后端只能配合 root 输入模式使用（Shizuku 的 shell uid 拿不到驱动 fd）
+        val updateParadiseToggle = { shizuku: Boolean ->
+            val allowed = showShizuku && !shizuku
+            settingsBinding.useParadiseTouch.visibility = if (allowed) View.VISIBLE else View.GONE
+            if (!allowed) settingsBinding.useParadiseTouch.isChecked = false
+        }
+        updateParadiseToggle(keymapConfig.isShizukuMode)
+
         settingsBinding.useShizuku.setOnCheckedChangeListener { _, isChecked ->
             settingsBinding.blockKeyboardInput.visibility = if (isChecked) View.GONE else View.VISIBLE
+            updateParadiseToggle(isChecked)
             if (isChecked) {
                 settingsBinding.blockKeyboardInput.isChecked = false
             }
@@ -180,6 +191,10 @@ class SettingsOverlay(
                     !keymapConfig.isShizukuMode && settingsBinding.blockKeyboardInput.isChecked
             }
             keymapConfig.editorOverlay = settingsBinding.editorOverlay.isChecked
+            keymapConfig.touchBackend =
+                if (settingsBinding.useParadiseTouch.visibility == View.VISIBLE &&
+                    settingsBinding.useParadiseTouch.isChecked
+                ) KeymapConfig.TOUCH_BACKEND_PARADISE else KeymapConfig.TOUCH_BACKEND_INPUT_MANAGER
             keymapConfig.touchJitter = settingsBinding.touchJitterSwitch.isChecked
             keymapConfig.touchJitterSpread = settingsBinding.touchJitterSpread.value
             // Keep the editor slider in sync so onDestroyView does not overwrite dialog changes.
