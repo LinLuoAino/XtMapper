@@ -32,7 +32,7 @@ class Input internal constructor(
     ) -> Unit)? = null,
     paradiseBackend: ParadiseTouch? = null,
 ) {
-    constructor(displayId: Int, paradise: ParadiseTouch? = null) : this(displayId, SystemClock::uptimeMillis, null, paradise)
+    internal constructor(displayId: Int, paradise: ParadiseTouch? = null) : this(displayId, SystemClock::uptimeMillis, null, paradise)
 
     /** 非空时触摸/鼠标点击走 paradise 驱动注入，不再构造 MotionEvent（root 模式下可选） */
     @Volatile
